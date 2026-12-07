@@ -30,7 +30,8 @@ manifests/
     browsers.yaml         Chrome and Brave Origin, from their vendors' repositories
     codecs.yaml           RPM Fusion, and the full media codecs
     desktop.yaml          GNOME packages, Flatpaks, extensions, and the window buttons
-    fonts.yaml            Noto, Liberation, DejaVu, Roboto, the Microsoft core fonts, Selawik
+    fonts.yaml            Noto, Liberation, DejaVu, Roboto, the Microsoft core fonts,
+                          Nerd Fonts symbols, and Selawik
     vm-tuning.yaml        Kernel VM tuning for zram swap, via /etc/sysctl.d
     zram.yaml             zram swap compressed with lz4
     files/
@@ -281,6 +282,20 @@ references Roboto, and installing the package is enough. The siblings are left o
 `google-roboto-condensed-fonts`, `google-roboto-slab-fonts` and `google-roboto-mono-fonts`
 declare families of their own (`Roboto Condensed`, `Roboto Slab`, `Roboto Mono`), which no
 stack falls back to from `Roboto`.
+
+Nerd Fonts, from the `che/nerd-fonts` COPR, as a symbol fallback rather than as patched fonts.
+The usual way to get those glyphs is a patched clone of every coding font, which puts two
+copies of each family on the machine — `JetBrainsMonoNerdFont-Regular.ttf` beside
+`JetBrainsMono-Regular.ttf` — and repeats the same icon outlines once per family and weight.
+The COPR package ships the icons once, as the two faces `Symbols Nerd Font` and
+`Symbols Nerd Font Mono` (about 5 MiB installed), with fontconfig rules that `prefer` them
+after `monospace` and after each of the coding families upstream lists. fontconfig consults a
+preferred family only for glyphs the requested one lacks, so the text face stays whatever the
+user picked and only the private-use-area icons come from the symbols font. The RPM links its
+own snippet into `/etc/fonts/conf.d`, so nothing here has to alias it.
+
+Fedora carries neither the font nor a COPR for it, hence the second COPR in `base/`. Enabling
+it is the same guarded `command.run` mise.yaml uses, for the same reason.
 
 Microsoft's core fonts for the web — Arial, Times New Roman, Verdana, Georgia, Trebuchet,
 Courier New, Comic Sans, Impact, Andale Mono and Webdings — are the ones a web page or a

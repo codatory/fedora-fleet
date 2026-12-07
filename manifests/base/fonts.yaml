@@ -7,7 +7,8 @@
 # face of the right proportions instead of a fallback of the wrong ones. Roboto, which most
 # cross-platform font stacks name as a fallback. Microsoft's core fonts for the web, which is
 # what documents and web pages actually specify, so they render as designed rather than
-# approximately. And Selawik, the open stand-in for Segoe UI.
+# approximately. Nerd Fonts' symbols font, so that icon glyphs come from one fallback rather
+# than from patched clones of every coding font. And Selawik, the open stand-in for Segoe UI.
 version: 1
 
 actions:
@@ -54,6 +55,43 @@ actions:
   # `Roboto`, so installing them would add unused fonts to every machine.
   - action: package.install
     name: google-roboto-fonts
+
+  # Nerd Fonts, as a symbol fallback rather than as patched fonts. The usual way to get these
+  # glyphs is a patched clone of every coding font, which puts two copies of each family on
+  # the machine — `JetBrainsMonoNerdFont-Regular.ttf` beside `JetBrainsMono-Regular.ttf` — and
+  # duplicates the same icon outlines once per family and per weight. This package ships the
+  # icons once, as the two faces `Symbols Nerd Font` and `Symbols Nerd Font Mono` (about
+  # 5 MiB installed), and installs fontconfig rules that `prefer` them after `monospace` and
+  # after each listed coding family. fontconfig consults a preferred family only for glyphs
+  # the requested one lacks, so the text face stays whatever the user chose and only the
+  # private-use-area icons come from the symbols font.
+  #
+  # Fedora carries neither the font nor a COPR for it, so this is the second COPR in `base/`,
+  # beside mise. The project is `che/nerd-fonts`, which builds upstream releases as a single
+  # `nerd-fonts` package; it is fetched over https and `dnf copr` imports its own gpg key,
+  # leaving `gpgcheck=1` in the generated repo file.
+  #
+  # `package.repository` cannot enable a COPR — its dnf provider calls a `config-manager`
+  # option dnf5 removed — so this is the same guarded `command.run` mise.yaml uses, guarded
+  # because `dnf copr enable` contacts the Copr server and rewrites the `.repo` file on every
+  # run. See docs/comtrya-behaviour.md.
+  - action: command.run
+    command: sh
+    privileged: true
+    args:
+      - -c
+      - |
+        set -eu
+        if grep -rqs 'copr.fedorainfracloud.org/results/che/nerd-fonts' /etc/yum.repos.d/; then
+            exit 0
+        fi
+        dnf copr enable -y che/nerd-fonts
+
+  # The package is signed by the COPR key and carries its own fontconfig snippet at
+  # /usr/share/fontconfig/conf.avail/10-nerd-font-symbols.conf, linked into /etc/fonts/conf.d
+  # by the RPM, so unlike Selawik below nothing has to be aliased by hand here.
+  - action: package.install
+    name: nerd-fonts
 
   # Microsoft's core fonts for the web — Arial, Times New Roman, Verdana, Georgia, Trebuchet,
   # Courier New, Comic Sans, Impact, Andale Mono and Webdings — installed without the RPM

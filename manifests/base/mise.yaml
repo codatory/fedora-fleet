@@ -2,9 +2,9 @@
 
 # mise, from the jdxcode/mise COPR: Fedora does not carry it in its own repositories.
 #
-# A COPR is a third-party build, so this is the one place in `base/` that trusts something
-# outside Fedora. It is fetched over https and its own gpg key is imported by `dnf copr`,
-# which leaves `gpgcheck=1` in the generated repo file.
+# A COPR is a third-party build, so trusting one is a decision of its own. It is fetched over
+# https and its own gpg key is imported by `dnf copr`, which leaves `gpgcheck=1` in the
+# generated repo file.
 version: 1
 
 actions:

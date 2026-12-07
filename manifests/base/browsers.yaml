@@ -2,9 +2,10 @@
 
 # Browsers, both from their vendors' repositories rather than Fedora's.
 #
-# Two third-party repositories live here, so this is the other file in `base/` that trusts
-# something outside Fedora. Both are fetched over https and both have `gpgcheck=1` in the
-# repo file, so packages are verified against the vendor's key.
+# Two third-party repositories live here, so this is one of the files in `base/` that trust
+# something outside Fedora, beside the COPRs in mise.yaml and fonts.yaml. Both are fetched
+# over https and both have `gpgcheck=1` in the repo file, so packages are verified against the
+# vendor's key.
 version: 1
 
 actions:
