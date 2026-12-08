@@ -41,9 +41,11 @@ manifests/
       zram-compression.conf  The zram-generator drop-in zram.yaml installs
 scripts/
   check.sh                Lints the manifests, and plans them with --apply
+  versions.sh             Reports when a pinned version is behind its upstream
 docs/
   comtrya-behaviour.md    What the pinned comtrya actually does, checked by running it
   adding-a-manifest.md    How to add one, and what to check before committing
+  version-pins.md         The versions written down, and how to bump each
 .agents/skills/           An agent skill for working in this repository
 ```
 
@@ -171,6 +173,25 @@ nothing points at an old version, remove it:
 rm -rf /usr/local/lib/comtrya/v0.10.0
 ```
 
+## Keeping a pin current
+
+Three versions are written down anywhere in these manifests: comtrya's own, the Tiling
+Shell extension's, and Selawik's. Everything else is either a package whose version Fedora
+chooses or a download pinned by checksum, so there is nothing to bump there.
+[`docs/version-pins.md`](docs/version-pins.md) lists all three, says what is deliberately
+left floating and why, and has the steps for each bump.
+
+To see whether one is behind:
+
+```sh
+./scripts/versions.sh
+```
+
+That prints each pin beside what its upstream serves now, and exits 1 when one is behind or
+2 when a row could not be judged. Bumping stays a manual edit: the checksums have to be
+recomputed, and the extension's version is the one extensions.gnome.org serves for the
+shells the fleet runs rather than the newest one, so nothing here does it automatically.
+
 ## Browsers
 
 `manifests/base/browsers.yaml` installs Google Chrome and Brave Origin, both from their
@@ -232,8 +253,10 @@ full remote.
 Three of the four extensions are Fedora packages, built against the GNOME Shell the release
 ships: Dash to Panel, Blur my Shell and Caffeine. Tiling Shell has no Fedora package, so it is
 fetched from extensions.gnome.org, pinned to version 77 with a `sha256` and unpacked
-system-wide into `/usr/share/gnome-shell/extensions`. Installing a Fedora extension package
-does not enable it, so the manifest enables all four itself.
+system-wide into `/usr/share/gnome-shell/extensions`. That version is the build the site
+serves for the shells this fleet runs, not the newest one it has — see
+[`docs/version-pins.md`](docs/version-pins.md) before bumping it. Installing a Fedora
+extension package does not enable it, so the manifest enables all four itself.
 
 The bundle stores its files with modes meant for an author's machine — `metadata.json` as
 `0600`, the rest as `0777` — and `unzip` restores them, so the unpack step normalises them.
@@ -444,7 +467,9 @@ something differs, which is what makes the second apply a no-op.
 ## Conventions
 
 - **Pinned, not floating.** The comtrya version is explicit, and checksums are handled by
-  comtrya's own installer, so no download is unverified.
+  comtrya's own installer, so no download is unverified. The few versions written down are
+  listed in [`docs/version-pins.md`](docs/version-pins.md), and `scripts/versions.sh` says
+  when one is behind.
 - **Idempotent by construction.** Prefer actions that check for drift (`package.install`,
   `file.copy`, `file.link`, `directory.create`) over `command.run`, and guard the ones that
   have no check of their own with a test, as the install step does.
@@ -461,3 +486,5 @@ repository assumes `dnf`, `systemd` and a `/usr/local` prefix.
 
 Checking a change needs `curl`, plus `git` for the URL form. `scripts/check.sh --apply`
 needs comtrya itself, and takes its path from `COMTRYA` when it is not on `PATH`.
+`scripts/versions.sh` needs to reach GitHub and extensions.gnome.org, and reads the GNOME
+Shell version from `gnome-shell` unless `--shell` says otherwise.
