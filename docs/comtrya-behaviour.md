@@ -1,9 +1,16 @@
 # comtrya behaviour notes
 
 Everything here was checked against the comtrya version pinned in
-`manifests/base/comtrya.yaml` (v0.11.0), by running it. The published documentation at
+`manifests/base/comtrya.yaml` (v0.13.0), by running it. The published documentation at
 <https://comtrya.dev> is generated from `main` and describes some behaviour that has not
 been released, so where the two disagree this file wins. Update it when the pin moves.
+
+v0.13.0 added a `version: 2` manifest format. Every manifest here stays on `version: 1`,
+which v0.13.0 reads unchanged and `scripts/check.sh` enforces. `comtrya manifests upgrade`
+shows what a manifest looks like as v2 and writes it with `--write`. Treat that as a
+deliberate migration rather than a side effect of a version bump: v2 renames fields
+(`from`/`to` everywhere, `file.link` included) and refuses the old aliases, naming the one to
+use.
 
 The entries most likely to cost an afternoon are the silent failures and the actions that
 never become a no-op, so they come first.
@@ -21,8 +28,10 @@ output over trusting its exit code.
 | `depends` names a manifest that doesn't exist | ERROR, and the dependent is skipped. Exit 1. |
 
 The first two are the dangerous ones, because a `where` on a key that was renamed or never
-existed silently disables a manifest forever. `os.arch` is exactly that: documented on the
-site, absent from v0.11.0. Confirm a key exists before depending on it:
+existed silently disables a manifest forever. `os.arch` was exactly that: documented on the
+site, absent from v0.11.0, so a `where` using it was false on every machine, forever. It
+arrived in v0.12.0. The class of failure has not gone anywhere, so confirm a key exists
+before depending on it:
 
 ```sh
 comtrya contexts --show-values
@@ -30,14 +39,17 @@ comtrya contexts --show-values
 
 ## Command line
 
-Global options must come **before** the subcommand. The documentation says either order
-works; it does not:
+Global options work on **either side** of the subcommand since v0.12.0. Before that only the
+first form worked, and the others failed with `unexpected argument '-v' found`:
 
 ```sh
-comtrya -v -d manifests apply      # works
-comtrya -d manifests apply -v      # error: unexpected argument '-v' found
-comtrya apply -d manifests         # error: unexpected argument '-d' found
+comtrya -v -d manifests apply      # works on every version
+comtrya -d manifests apply -v      # works since v0.12.0
+comtrya apply -v -d manifests      # works since v0.12.0
 ```
+
+Keep writing the first form. It works on every version, so a recipe written the newer way is
+one that fails on a machine that has not run the upgrade yet.
 
 `apply` has its own options, which do come after it: `-m/--manifests`, `--dry-run`,
 `-l/--label`, `-j/--jobs`. `-j` defaults to 1; more than that runs manifests whose
@@ -133,7 +145,7 @@ Checked by running the same manifest twice and reading the second run's output.
 | `file.copy` | no-op (content and `chmod`) |
 | `file.link` | no-op, replaces a stale or broken symlink |
 | `file.download` | no-op only with `sha256`; **without it any existing file is kept**, even a wrong one |
-| `package.install` | no-op for installed packages |
+| `package.install` | no-op when every package in the action is installed; a `@group` never counts as one, so that action always plans work |
 | `git.clone` | no-op if the directory exists; never fetches updates |
 | `binary.github` | no-op if `directory/name` exists; **cannot pin**: an existing file of any version is kept |
 | `command.run` | **always runs** — idempotency is your problem |
@@ -182,14 +194,29 @@ looking for the file.
 `from` paths are resolved under the manifest's sibling `files/` directory, and the file must
 be there at plan time, or the action fails — including under `--dry-run`.
 
-**`file.link`** fails at plan time if its `source` doesn't exist yet, absolute or not, so it
-cannot link to something a later step creates. Link only to files that are already in the
-repository's `files/` directory, or use `command.run` with `ln -sfn` for a target that is
-produced during the run (which is what the install manifest does).
+**`file.link`** cannot link to something a later step creates, because its `source` has to
+exist when the action is reconciled, absolute or not. v0.11.0 failed the plan and the
+manifest with it; v0.13.0 logs `WARN ... Skipping Link <target> to <source>: <source>
+doesn't exist`, reports `nothing to be done to reconcile action`, and **exits 0** — the same
+shape as every other silent failure in this file, and harder to notice. Link only to files
+that are already in the repository's `files/` directory, or use `command.run` with
+`ln -sfn` for a target that is produced during the run (which is what the install manifest
+does).
 
 **`package.install`** with an explicit `provider` different from the host's provider warns
 `dnf not available` and does nothing. Omit `provider` and let comtrya choose; it reports its
 choice in `comtrya contexts` under `packages.provider`.
+
+**`package.install`** now checks each package and leaves the action alone when they are all
+installed. In a dry run v0.11.0 planned `Installing packages` for every install action in
+this repository; v0.13.0 plans nothing for one whose packages are all present. Two catches.
+The `Install a, b, c` summary names **every** package in the action rather than only the
+missing ones, so the accurate list is the `-v` log, which prints one
+`<pkg>: doesn't appear to be installed` line each. And a `@group` is not a package, so the
+action installing `@c-development` always looks incomplete and always plans work; dnf then
+finds nothing to do, so the machine converges but the step never becomes a no-op. v0.13.0
+also accepts `state: present | latest | absent` on every provider — nothing here sets it, and
+an action that asked for `latest` would report drift whenever the distro ships a newer build.
 
 **`package.repository`** does not work for dnf on Fedora 45. Its dnf provider runs
 `dnf config-manager --add-repo <name>`, and dnf5 dropped `--add-repo`, so the step fails:

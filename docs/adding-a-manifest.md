@@ -104,7 +104,7 @@ Set `template: true` to render the file with the comtrya contexts:
 
 ```sh
 comtrya -d manifests apply --dry-run     # plans; exit 1 means it cannot run
-comtrya -d manifests apply -v            # `-v` before `apply`, not after
+comtrya -d manifests apply -v            # either side of `apply` works since v0.12.0
 comtrya -d manifests apply               # must be a no-op
 ```
 

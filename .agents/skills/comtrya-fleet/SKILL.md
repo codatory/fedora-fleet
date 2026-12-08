@@ -17,13 +17,14 @@ differs from its published documentation in ways that fail silently.
 ## Ground rules
 
 1. **Verify against the pinned version, never the website.** The site documents `main`.
-   `os.arch`, for example, is documented and does not exist in v0.11.0, so a `where` using
-   it silently skips the manifest forever. Check a context key with
+   `os.arch`, for example, was documented and absent until v0.12.0, so a `where` using it
+   silently skipped the manifest forever. Check a context key with
    `comtrya contexts --show-values`.
 2. **Exit status 0 does not mean it worked.** A typo'd `-m`, a `where` on a missing key and
    a `where` with a syntax error all exit 0 while doing nothing. Read the output.
-3. **Global options go before the subcommand.** `comtrya -v -d manifests apply`. `-v` after
-   `apply` is an error, despite the documentation.
+3. **Put global options before the subcommand.** `comtrya -v -d manifests apply`. Either
+   side works since v0.12.0, and the first form is the one that also works on a machine that
+   has not upgraded yet.
 4. **A second apply must be a no-op.** That is the definition of done here.
 
 ## Workflow
@@ -48,8 +49,11 @@ differs from its published documentation in ways that fail silently.
 
 ## Things that will bite you
 
-- `file.link` fails at plan time if `source` doesn't exist yet, absolute or not. To link to
-  something produced during the run, use `command.run` with `ln -sfn`.
+- `file.link` needs `source` to exist when it reconciles. It warns and exits 0 when it does
+  not, rather than failing the plan. To link to something produced during the run, use
+  `command.run` with `ln -sfn`.
+- `package.install` leaves an action alone when all its packages are installed, but a
+  `@group` never counts as installed, so that action plans work on every run.
 - `file.copy` and `file.link` resolve relative paths against a `files/` directory beside the
   manifest.
 - `directory.copy` reports drift on every run; it is safe but never a no-op.
@@ -63,9 +67,11 @@ differs from its published documentation in ways that fail silently.
 ## Changing the pinned comtrya version
 
 `manifests/base/comtrya.yaml` holds the version once, in `{% set comtrya_version %}`.
-`bootstrap.sh` reads it from there. Change it in one place, then confirm the new release
-supports anything the manifests rely on by checking
-`https://github.com/comtrya/comtrya/releases` — do not assume `main`'s behaviour.
+`bootstrap.sh` reads it from there, and `scripts/versions.sh` says when it is behind. Change
+it in one place, then confirm the new release supports anything the manifests rely on by
+checking `https://github.com/comtrya/comtrya/releases` — do not assume `main`'s behaviour.
+Then re-run what `docs/comtrya-behaviour.md` claims and rewrite whatever the new release
+changed; several of its entries were wrong for v0.13.0 until that was done.
 
 ## Scope
 

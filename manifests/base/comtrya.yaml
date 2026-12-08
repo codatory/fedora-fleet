@@ -2,7 +2,7 @@
 
 # Fedora workstations: this is the one manifest that every machine in the fleet gets.
 version: 1
-{% set comtrya_version = "v0.11.0" %}
+{% set comtrya_version = "v0.13.0" %}
 
 # One pinned comtrya per machine.
 #

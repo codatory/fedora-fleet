@@ -105,8 +105,9 @@ can't be parsed or planned, but not one that quietly does nothing, so also read 
 comtrya -d manifests apply      # then run it again: the second run must be a no-op
 ```
 
-Note that global options go before the subcommand (`comtrya -v -d manifests apply`), and
-that neither a skipped manifest nor a typo'd `-m` sets a failing exit status. Both are in
+Note that the examples put global options before the subcommand (`comtrya -v -d manifests
+apply`) because that order works on every version, and that neither a skipped manifest nor a
+typo'd `-m` sets a failing exit status. Both are in
 [`docs/comtrya-behaviour.md`](docs/comtrya-behaviour.md), which records where the pinned
 version disagrees with its published documentation — heeding it saves an afternoon.
 
